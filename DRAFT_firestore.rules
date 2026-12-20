@@ -1,0 +1,511 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Master Gate: Verifies parent user workspace exists and belongs to the verified caller
+    function hasActiveParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // Entity Blueprint Validators (synchronized verbatim with firebase-blueprint.json)
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'dietaryFilter',
+          'allergenNotes',
+          'maxPrepMinutes',
+          'totalGramsSaved',
+          'totalCentsSaved',
+          'mealsCookedCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'dietaryFilter',
+          'allergenNotes',
+          'maxPrepMinutes',
+          'totalGramsSaved',
+          'totalCentsSaved',
+          'mealsCookedCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        data.dietaryFilter is string &&
+        data.dietaryFilter.size() <= 32 &&
+        data.dietaryFilter in ['all', 'vegetarian', 'vegan', 'gluten-free', 'dairy-free', 'high-protein'] &&
+        data.allergenNotes is string &&
+        data.allergenNotes.size() <= 160 &&
+        data.maxPrepMinutes is int &&
+        data.maxPrepMinutes >= 5 &&
+        data.maxPrepMinutes <= 180 &&
+        data.totalGramsSaved is int &&
+        data.totalGramsSaved >= 0 &&
+        data.totalGramsSaved <= 10000000 &&
+        data.totalCentsSaved is int &&
+        data.totalCentsSaved >= 0 &&
+        data.totalCentsSaved <= 100000000 &&
+        data.mealsCookedCount is int &&
+        data.mealsCookedCount >= 0 &&
+        data.mealsCookedCount <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPantryItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'quantityLabel',
+          'category',
+          'daysUntilExpiry',
+          'estimatedGrams',
+          'estimatedCostCents',
+          'source',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'quantityLabel',
+          'category',
+          'daysUntilExpiry',
+          'estimatedGrams',
+          'estimatedCostCents',
+          'source',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 80 &&
+        data.quantityLabel is string &&
+        data.quantityLabel.size() >= 1 &&
+        data.quantityLabel.size() <= 40 &&
+        data.category is string &&
+        data.category.size() <= 24 &&
+        data.category in ['produce', 'protein', 'dairy', 'grain', 'condiment', 'bakery', 'other'] &&
+        data.daysUntilExpiry is int &&
+        data.daysUntilExpiry >= -30 &&
+        data.daysUntilExpiry <= 365 &&
+        data.estimatedGrams is int &&
+        data.estimatedGrams >= 1 &&
+        data.estimatedGrams <= 25000 &&
+        data.estimatedCostCents is int &&
+        data.estimatedCostCents >= 0 &&
+        data.estimatedCostCents <= 100000 &&
+        data.source is string &&
+        data.source.size() <= 16 &&
+        data.source in ['manual', 'camera', 'receipt'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSavedRecipe(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'summary',
+          'readyInMinutes',
+          'servings',
+          'caloriesPerServing',
+          'proteinGrams',
+          'carbsGrams',
+          'fatGrams',
+          'rescuedCount',
+          'estimatedGramsSaved',
+          'estimatedCentsSaved',
+          'zeroWasteTip',
+          'ingredientsList',
+          'stepsList',
+          'stepTimersSeconds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'summary',
+          'readyInMinutes',
+          'servings',
+          'caloriesPerServing',
+          'proteinGrams',
+          'carbsGrams',
+          'fatGrams',
+          'rescuedCount',
+          'estimatedGramsSaved',
+          'estimatedCentsSaved',
+          'zeroWasteTip',
+          'ingredientsList',
+          'stepsList',
+          'stepTimersSeconds',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.summary is string &&
+        data.summary.size() >= 1 &&
+        data.summary.size() <= 400 &&
+        data.readyInMinutes is int &&
+        data.readyInMinutes >= 1 &&
+        data.readyInMinutes <= 300 &&
+        data.servings is int &&
+        data.servings >= 1 &&
+        data.servings <= 20 &&
+        data.caloriesPerServing is int &&
+        data.caloriesPerServing >= 0 &&
+        data.caloriesPerServing <= 5000 &&
+        data.proteinGrams is int &&
+        data.proteinGrams >= 0 &&
+        data.proteinGrams <= 500 &&
+        data.carbsGrams is int &&
+        data.carbsGrams >= 0 &&
+        data.carbsGrams <= 500 &&
+        data.fatGrams is int &&
+        data.fatGrams >= 0 &&
+        data.fatGrams <= 500 &&
+        data.rescuedCount is int &&
+        data.rescuedCount >= 0 &&
+        data.rescuedCount <= 30 &&
+        data.estimatedGramsSaved is int &&
+        data.estimatedGramsSaved >= 0 &&
+        data.estimatedGramsSaved <= 25000 &&
+        data.estimatedCentsSaved is int &&
+        data.estimatedCentsSaved >= 0 &&
+        data.estimatedCentsSaved <= 100000 &&
+        data.zeroWasteTip is string &&
+        data.zeroWasteTip.size() >= 1 &&
+        data.zeroWasteTip.size() <= 500 &&
+        data.ingredientsList is list &&
+        data.ingredientsList.size() >= 1 &&
+        data.ingredientsList.size() <= 25 &&
+        data.ingredientsList[0] is string &&
+        data.ingredientsList[0].size() >= 1 &&
+        data.ingredientsList[0].size() <= 160 &&
+        data.stepsList is list &&
+        data.stepsList.size() >= 1 &&
+        data.stepsList.size() <= 20 &&
+        data.stepsList[0] is string &&
+        data.stepsList[0].size() >= 1 &&
+        data.stepsList[0].size() <= 500 &&
+        data.stepTimersSeconds is list &&
+        data.stepTimersSeconds.size() >= 1 &&
+        data.stepTimersSeconds.size() <= 20 &&
+        data.stepTimersSeconds[0] is int &&
+        data.stepTimersSeconds[0] >= 0 &&
+        data.stepTimersSeconds[0] <= 7200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShoppingItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'recipeTitle',
+          'checked',
+          'substituteHint',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'recipeTitle',
+          'checked',
+          'substituteHint',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 100 &&
+        data.recipeTitle is string &&
+        data.recipeTitle.size() <= 120 &&
+        data.checked is bool &&
+        data.substituteHint is string &&
+        data.substituteHint.size() <= 240 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRescueLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'recipeTitle',
+          'gramsSaved',
+          'centsSaved',
+          'rescuedSummary',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'recipeTitle',
+          'gramsSaved',
+          'centsSaved',
+          'rescuedSummary',
+          'createdAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.recipeTitle is string &&
+        data.recipeTitle.size() >= 1 &&
+        data.recipeTitle.size() <= 120 &&
+        data.gramsSaved is int &&
+        data.gramsSaved >= 1 &&
+        data.gramsSaved <= 25000 &&
+        data.centsSaved is int &&
+        data.centsSaved >= 0 &&
+        data.centsSaved <= 100000 &&
+        data.rescuedSummary is string &&
+        data.rescuedSummary.size() >= 1 &&
+        data.rescuedSummary.size() <= 240 &&
+        data.createdAt is timestamp;
+    }
+
+    // 1. Root User Kitchen Settings (/users/{userId})
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().totalGramsSaved == 0 &&
+        incoming().totalCentsSaved == 0 &&
+        incoming().mealsCookedCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Update Dietary, Allergen, and Max Prep Filters
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'dietaryFilter',
+            'allergenNotes',
+            'maxPrepMinutes',
+            'updatedAt'
+          ]) ||
+          // Action 2: Atomic Meal Rescue Counter Increment
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalGramsSaved',
+              'totalCentsSaved',
+              'mealsCookedCount',
+              'updatedAt'
+            ]) &&
+            incoming().mealsCookedCount == existing().mealsCookedCount + 1 &&
+            incoming().totalGramsSaved >= existing().totalGramsSaved &&
+            incoming().totalCentsSaved >= existing().totalCentsSaved
+          )
+        );
+
+      allow delete: if false;
+
+      // 2. Pantry Inventory Subcollection (/users/{userId}/pantryItems/{itemId})
+      match /pantryItems/{itemId} {
+        allow get: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(itemId) &&
+          (resource == null || existing().ownerId == request.auth.uid) &&
+          hasActiveParentUser(userId);
+
+        allow list: if isVerifiedOwner(userId) &&
+          existing().ownerId == request.auth.uid &&
+          hasActiveParentUser(userId);
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(itemId) &&
+          isValidPantryItem(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasActiveParentUser(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(itemId) &&
+          isValidPantryItem(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'daysUntilExpiry',
+            'quantityLabel',
+            'updatedAt'
+          ]) &&
+          hasActiveParentUser(userId);
+
+        allow delete: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(itemId) &&
+          existing().ownerId == request.auth.uid &&
+          hasActiveParentUser(userId);
+      }
+
+      // 3. Bookmarked Zero-Waste Recipes Subcollection (/users/{userId}/savedRecipes/{recipeId})
+      match /savedRecipes/{recipeId} {
+        allow get: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(recipeId) &&
+          (resource == null || existing().ownerId == request.auth.uid) &&
+          hasActiveParentUser(userId);
+
+        allow list: if isVerifiedOwner(userId) &&
+          existing().ownerId == request.auth.uid &&
+          hasActiveParentUser(userId);
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(recipeId) &&
+          isValidSavedRecipe(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasActiveParentUser(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(recipeId) &&
+          existing().ownerId == request.auth.uid &&
+          hasActiveParentUser(userId);
+      }
+
+      // 4. 1-Tap Shopping List Subcollection (/users/{userId}/shoppingItems/{shopId})
+      match /shoppingItems/{shopId} {
+        allow get: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(shopId) &&
+          (resource == null || existing().ownerId == request.auth.uid) &&
+          hasActiveParentUser(userId);
+
+        allow list: if isVerifiedOwner(userId) &&
+          existing().ownerId == request.auth.uid &&
+          hasActiveParentUser(userId);
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(shopId) &&
+          isValidShoppingItem(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasActiveParentUser(userId);
+
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(shopId) &&
+          isValidShoppingItem(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['checked', 'updatedAt']) &&
+          hasActiveParentUser(userId);
+
+        allow delete: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(shopId) &&
+          existing().ownerId == request.auth.uid &&
+          hasActiveParentUser(userId);
+      }
+
+      // 5. Immutable Meal-Rescue Ledger (/users/{userId}/rescueLogs/{logId})
+      match /rescueLogs/{logId} {
+        allow get: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          (resource == null || existing().ownerId == request.auth.uid) &&
+          hasActiveParentUser(userId);
+
+        allow list: if isVerifiedOwner(userId) &&
+          existing().ownerId == request.auth.uid &&
+          hasActiveParentUser(userId);
+
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          isValidRescueLog(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          hasActiveParentUser(userId) &&
+          // Pillar 7 Atomicity Guarantee: Parent counters MUST increment in the same batch
+          existsAfter(/databases/$(database)/documents/users/$(userId)) &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.mealsCookedCount ==
+            get(/databases/$(database)/documents/users/$(userId)).data.mealsCookedCount + 1 &&
+          getAfter(/databases/$(database)/documents/users/$(userId)).data.updatedAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

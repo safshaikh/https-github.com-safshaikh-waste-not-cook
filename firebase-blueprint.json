@@ -1,0 +1,377 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User dietary preferences, max prep time filter, and cumulative food and money saved totals without storing email or phone PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user owning this profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display label for the kitchen workspace.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dietaryFilter": {
+          "type": "string",
+          "description": "Selected dietary preference filter.",
+          "enum": ["all", "vegetarian", "vegan", "gluten-free", "dairy-free", "high-protein"],
+          "maxLength": 32
+        },
+        "allergenNotes": {
+          "type": "string",
+          "description": "Comma-separated allergen exclusions.",
+          "maxLength": 160
+        },
+        "maxPrepMinutes": {
+          "type": "integer",
+          "description": "Maximum allowed recipe preparation time in minutes."
+        },
+        "totalGramsSaved": {
+          "type": "integer",
+          "description": "Cumulative grams of food rescued from waste."
+        },
+        "totalCentsSaved": {
+          "type": "integer",
+          "description": "Cumulative cents saved by cooking expiring ingredients."
+        },
+        "mealsCookedCount": {
+          "type": "integer",
+          "description": "Total rescued meals cooked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "dietaryFilter",
+        "allergenNotes",
+        "maxPrepMinutes",
+        "totalGramsSaved",
+        "totalCentsSaved",
+        "mealsCookedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PantryItem": {
+      "title": "PantryItem",
+      "description": "An ingredient in the user's pantry or refrigerator with spoilage countdown and estimated weight and value.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Normalized ingredient name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "quantityLabel": {
+          "type": "string",
+          "description": "Human-readable quantity such as 250g or 1 bunch.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "description": "Culinary storage category.",
+          "enum": ["produce", "protein", "dairy", "grain", "condiment", "bakery", "other"],
+          "maxLength": 24
+        },
+        "daysUntilExpiry": {
+          "type": "integer",
+          "description": "Estimated days remaining until spoilage."
+        },
+        "estimatedGrams": {
+          "type": "integer",
+          "description": "Estimated edible weight in grams."
+        },
+        "estimatedCostCents": {
+          "type": "integer",
+          "description": "Estimated value in US cents."
+        },
+        "source": {
+          "type": "string",
+          "description": "How the item was added.",
+          "enum": ["manual", "camera", "receipt"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "quantityLabel",
+        "category",
+        "daysUntilExpiry",
+        "estimatedGrams",
+        "estimatedCostCents",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedRecipe": {
+      "title": "SavedRecipe",
+      "description": "A bookmarked zero-waste AI recipe with macros, Zero-Waste Chef Tip, bounded ingredient lines, and step timers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Recipe title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short culinary overview.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "readyInMinutes": {
+          "type": "integer",
+          "description": "Total prep and cook minutes."
+        },
+        "servings": {
+          "type": "integer",
+          "description": "Number of servings."
+        },
+        "caloriesPerServing": {
+          "type": "integer",
+          "description": "Estimated kcal per serving."
+        },
+        "proteinGrams": {
+          "type": "integer",
+          "description": "Protein grams per serving."
+        },
+        "carbsGrams": {
+          "type": "integer",
+          "description": "Carbohydrate grams per serving."
+        },
+        "fatGrams": {
+          "type": "integer",
+          "description": "Fat grams per serving."
+        },
+        "rescuedCount": {
+          "type": "integer",
+          "description": "Number of pantry items rescued."
+        },
+        "estimatedGramsSaved": {
+          "type": "integer",
+          "description": "Estimated food weight rescued in grams."
+        },
+        "estimatedCentsSaved": {
+          "type": "integer",
+          "description": "Estimated money saved in cents."
+        },
+        "zeroWasteTip": {
+          "type": "string",
+          "description": "Zero-Waste Chef Tip for scraps and stems.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "ingredientsList": {
+          "type": "array",
+          "description": "Bounded list of formatted ingredient lines (max 25)."
+        },
+        "stepsList": {
+          "type": "array",
+          "description": "Bounded list of step instructions (max 20)."
+        },
+        "stepTimersSeconds": {
+          "type": "array",
+          "description": "Bounded list of timer durations in seconds per step (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "summary",
+        "readyInMinutes",
+        "servings",
+        "caloriesPerServing",
+        "proteinGrams",
+        "carbsGrams",
+        "fatGrams",
+        "rescuedCount",
+        "estimatedGramsSaved",
+        "estimatedCentsSaved",
+        "zeroWasteTip",
+        "ingredientsList",
+        "stepsList",
+        "stepTimersSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShoppingItem": {
+      "title": "ShoppingItem",
+      "description": "A 1-tap shopping list entry for missed recipe ingredients with an optional zero-trip culinary substitute hint.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Ingredient name and amount.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "recipeTitle": {
+          "type": "string",
+          "description": "Originating recipe title.",
+          "maxLength": 120
+        },
+        "checked": {
+          "type": "boolean",
+          "description": "Whether the item has been acquired."
+        },
+        "substituteHint": {
+          "type": "string",
+          "description": "Smart substitution suggestion to cook without shopping.",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "recipeTitle",
+        "checked",
+        "substituteHint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RescueLog": {
+      "title": "RescueLog",
+      "description": "Immutable event log entry created when a user finishes cooking a rescued meal, recording grams and cents saved.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipeTitle": {
+          "type": "string",
+          "description": "Cooked recipe title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "gramsSaved": {
+          "type": "integer",
+          "description": "Grams of food rescued in this meal."
+        },
+        "centsSaved": {
+          "type": "integer",
+          "description": "Estimated cents saved in this meal."
+        },
+        "rescuedSummary": {
+          "type": "string",
+          "description": "Summary of expiring items rescued.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "recipeTitle",
+        "gramsSaved",
+        "centsSaved",
+        "rescuedSummary",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Root user kitchen profile and cumulative waste-saved totals."
+    },
+    "/users/{userId}/pantryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/PantryItem" },
+      "description": "User's persistent pantry and refrigerator inventory."
+    },
+    "/users/{userId}/savedRecipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/SavedRecipe" },
+      "description": "User's bookmarked zero-waste AI recipes."
+    },
+    "/users/{userId}/shoppingItems/{shopId}": {
+      "schema": { "$ref": "#/entities/ShoppingItem" },
+      "description": "User's 1-tap shopping list for missed ingredients."
+    },
+    "/users/{userId}/rescueLogs/{logId}": {
+      "schema": { "$ref": "#/entities/RescueLog" },
+      "description": "Immutable history of cooked rescue meals for the weekly savings dashboard."
+    }
+  }
+}

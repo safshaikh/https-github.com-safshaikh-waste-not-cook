@@ -1,0 +1,6 @@
+{
+  "name": "Waste-Not Cook",
+  "description": "Zero-waste AI kitchen companion with fridge and receipt camera scanning, expiry-ranked recipes, smart substitutions, hands-free cooking timers, and persistent pantry and food-waste savings tracking.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
